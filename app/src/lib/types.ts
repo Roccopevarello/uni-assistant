@@ -12,6 +12,8 @@ export interface Profile {
   last_run_date: string | null;
   last_run_error: string | null;
   pending_questions: string[];
+  slides_token: string;
+  last_slides_sync: string | null;
 }
 
 export interface Mailbox {
@@ -40,5 +42,28 @@ export interface BriefingRow {
   created_at: string;
 }
 
+export interface SessionSummary {
+  title: string;
+  overview: string;
+  keyPoints: string[];
+  concepts: { term: string; explanation: string }[];
+  toDo: string[];
+  reviewQuestions: string[];
+}
+
+export interface ClassSession {
+  id: string;
+  course: string;
+  file_name: string;
+  source: "blackboard" | "upload";
+  session_date: string;
+  slide_count: number;
+  status: "pending" | "done" | "failed";
+  summary: SessionSummary | null;
+  error: string | null;
+}
+
 export const PROFILE_COLUMNS =
-  "user_id, time_zone, briefing_hour, courses, ai_provider, ai_model, ai_key_hint, has_blackboard_feed, calendar_token, last_mail_check, last_run_date, last_run_error, pending_questions";
+  "user_id, time_zone, briefing_hour, courses, ai_provider, ai_model, ai_key_hint, has_blackboard_feed, calendar_token, last_mail_check, last_run_date, last_run_error, pending_questions, slides_token, last_slides_sync";
+
+export const SESSION_COLUMNS = "id, course, file_name, source, session_date, slide_count, status, summary, error";

@@ -176,6 +176,28 @@ function BlackboardSection({ profile, reload }: { profile: Profile; reload: () =
   );
 }
 
+function SlidesSection({ profile }: { profile: Profile }) {
+  const a = useAction();
+  const base = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
+  const link = `${base}/functions/v1/slides?token=${profile.slides_token}`;
+  const synced = profile.last_slides_sync ? new Date(profile.last_slides_sync).toLocaleString() : null;
+  return (
+    <Card title="Class slides from Blackboard">
+      <Body muted>
+        For the Summary tab. Blackboard only shows course files when you're signed in, so the Uni Assistant extension for
+        Chrome checks your courses once a day (and whenever you open Blackboard) and sends new .pptx slides here.
+      </Body>
+      <Body muted>
+        1. Install the extension on your computer's Chrome.{"\n"}2. Copy your slides link below and paste it in the
+        extension.{"\n"}3. Stay signed in to Blackboard in Chrome. Keep this link private.
+      </Body>
+      <Body>{synced ? `Last check-in from the extension: ${synced}` : "The extension hasn't checked in yet."}</Body>
+      <Button label="Copy slides link" busy={a.busy} onPress={() => a.run(() => Clipboard.setStringAsync(link), "Link copied.")} />
+      <Result msg={a.msg} />
+    </Card>
+  );
+}
+
 function ScheduleSection({ profile, reload }: { profile: Profile; reload: () => Promise<void> }) {
   const [hour, setHour] = useState(String(profile.briefing_hour));
   const [tz, setTz] = useState(profile.time_zone);
@@ -270,6 +292,7 @@ export default function Settings({
       <AiSection profile={profile} reload={reload} />
       <MailSection mailboxes={mailboxes} reload={reload} />
       <BlackboardSection profile={profile} reload={reload} />
+      <SlidesSection profile={profile} />
       <ScheduleSection profile={profile} reload={reload} />
       <CalendarSection profile={profile} />
       <NotificationsSection />

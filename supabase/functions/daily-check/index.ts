@@ -7,6 +7,7 @@ import { decrypt, encrypt } from "../_shared/crypto.ts";
 import { eventName, localNow, type Deadline } from "../_shared/deadlines.ts";
 import { fetchMail, fetchTodayEvents, MailAuthError, refreshAccess, type MailProvider } from "../_shared/mail.ts";
 import { runDailyCheck } from "../_shared/pipeline.ts";
+import { summarizePending } from "../_shared/sessions.ts";
 import type { Email } from "../_shared/triage.ts";
 import {
   adminClient,
@@ -23,6 +24,8 @@ import {
 
 /** Stop starting new students after this long, so one call stays inside the function time limit. */
 const TIME_BUDGET_MS = 300_000;
+/** Longest a student's run spends on class summaries left over from the day. */
+const SUMMARY_BUDGET_MS = 90_000;
 const UNIVERSITY = Deno.env.get("UNIVERSITY_NAME") ?? "IE University";
 
 interface Profile {
@@ -113,6 +116,25 @@ async function runForStudent(p: Profile): Promise<{ ok: boolean; message: string
     }
   }
 
+  // Class summaries: slides that arrived but weren't summarised yet (no key at
+  // the time, or the AI failed). Then list every summary from the last day.
+  try {
+    await summarizePending(p.user_id, ai, Date.now() + SUMMARY_BUDGET_MS);
+  } catch (err) {
+    console.error("summaries", err);
+    if (err instanceof AiKeyError) return fail(`${err.message}. Update it in Settings.`);
+  }
+  const { data: freshSummaries } = await db
+    .from("class_sessions")
+    .select("course, summary")
+    .eq("user_id", p.user_id)
+    .eq("status", "done")
+    .gte("summarized_at", new Date(startedAt.getTime() - 86_400_000).toISOString())
+    .order("posted_at");
+  const summaryLines = (freshSummaries ?? []).map(
+    (s) => `Class summary ready: ${s.course}, "${(s.summary as { title: string }).title}" (see Summary)`,
+  );
+
   const { data: storedRows } = await db
     .from("deadlines")
     .select("course, task, action, due_date, due_time, source, source_ref")
@@ -163,7 +185,7 @@ async function runForStudent(p: Profile): Promise<{ ok: boolean; message: string
       headline: b.headline,
       overview: b.overview,
       today: b.today,
-      new_since_yesterday: b.newSinceYesterday,
+      new_since_yesterday: [...b.newSinceYesterday, ...summaryLines],
       watch_out: [...b.watchOut, ...warnings],
       created_at: new Date().toISOString(),
     },

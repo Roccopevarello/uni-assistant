@@ -20,6 +20,8 @@ Chrome extension and are not built yet.
 | `supabase/functions/save-settings` | edge function | Checks and stores the AI key, Blackboard link, courses, time zone |
 | `supabase/functions/oauth-start`, `oauth-callback` | edge functions | Read-only sign-in to Outlook (IE account) or Gmail |
 | `supabase/functions/calendar` | edge function | The private "IE Deadlines" calendar link |
+| `supabase/functions/slides` | edge function | Takes class slides (.pptx), pulls out the text and writes the session summary |
+| `extension/` | Chrome extension | Once a day, finds new .pptx slides in the student's Blackboard courses and sends them to `slides` |
 | `supabase/functions/_shared/` | shared code | Deadline rules, Blackboard feed, AI calls, briefing (unit tested) |
 
 Rules carried over from the Mac version: a deadline becomes an all-day event 2
@@ -113,6 +115,31 @@ Each student opens Blackboard > Calendar > settings, copies the calendar feed
 link, and pastes it in the app's Settings. If IE has the feed turned off, due
 dates still come in through email, and the phase 2 Chrome extension will read
 them from Blackboard directly.
+
+### 6. Class summaries (Summary tab)
+
+Every class session's slides become a short summary: overview, key points, key
+terms, what to do before next class, and a few self-test questions. It uses the
+student's own AI key, like the briefing.
+
+Blackboard course files are only visible to a signed-in student, and IE hasn't
+registered the app for Blackboard's API, so the server can't fetch them itself.
+The `extension/` folder is a small Chrome extension that uses the student's own
+Blackboard sign-in instead:
+
+1. Chrome > Extensions > turn on Developer mode > Load unpacked > pick `extension/`.
+   (Publishing it on the Chrome Web Store removes this step for students.)
+2. In the app, Settings > Class slides from Blackboard > Copy slides link, and
+   paste it in the extension.
+3. The extension checks every few hours, at most once every 20 hours, and also
+   when the student opens Blackboard. It sends .pptx files posted in the last
+   30 days (or the whole term, if ticked) that the server hasn't seen yet.
+
+Slides are summarised as soon as they arrive. Any that couldn't be (no key yet,
+AI error) are retried in the next morning's check, and the briefing lists the
+summaries written in the last day. Students can also add a .pptx by hand in the
+Summary tab. Only .pptx is read for now (not .ppt or PDF), and slides that are
+only pictures can't be summarised.
 
 ## Development
 

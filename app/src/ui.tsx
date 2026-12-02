@@ -2,6 +2,7 @@ import React from "react";
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -167,6 +168,29 @@ export function Segmented<T extends string>({
   );
 }
 
+/** A row of pill-shaped choices that scrolls sideways when it doesn't fit. */
+export function Chips({ options, value, onChange }: { options: string[]; value: string | null; onChange: (v: string) => void }) {
+  const t = useTheme();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      {options.map((o) => {
+        const on = o === value;
+        return (
+          <Pressable
+            key={o}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o)}
+            style={[styles.chip, { backgroundColor: on ? t.accent : t.card, borderColor: on ? t.accent : t.border }]}
+          >
+            <Text style={{ color: on ? t.accentText : t.text, fontSize: 14, fontWeight: "600" }}>{o}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 12 },
   cardTitle: { fontSize: 17, fontWeight: "600" },
@@ -179,4 +203,5 @@ const styles = StyleSheet.create({
   notice: { borderRadius: 10, padding: 12 },
   segmented: { flexDirection: "row", borderWidth: 1, borderRadius: 10, overflow: "hidden" },
   segment: { flex: 1, paddingVertical: 10, alignItems: "center" },
+  chip: { borderWidth: 1, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 14 },
 });

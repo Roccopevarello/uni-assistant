@@ -1,0 +1,40 @@
+-- Class summaries: one row per class session (a slide deck a professor posted
+-- on Blackboard, or one the student added), with the AI summary of it.
+-- The extracted slide text stays server-side; the app reads the summary only.
+
+create table public.class_sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  course text not null,
+  file_name text not null,
+  source text not null check (source in ('blackboard', 'upload')),
+  -- Blackboard: bb:<course id>:<content id>:<attachment id>. Upload: upload:<sha-256 of the file>.
+  source_ref text not null,
+  posted_at timestamptz not null default now(),
+  session_date date not null,
+  slide_count integer not null default 0,
+  deck jsonb not null,
+  status text not null default 'pending' check (status in ('pending', 'done', 'failed')),
+  attempts smallint not null default 0,
+  summary jsonb,
+  error text,
+  summarized_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (user_id, source_ref)
+);
+create index class_sessions_user_date on public.class_sessions (user_id, session_date desc);
+create index class_sessions_pending on public.class_sessions (user_id) where status <> 'done';
+
+-- The Blackboard browser extension sends slides with this private token instead of a sign-in.
+alter table public.profiles
+  add column slides_token text not null unique default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+  add column last_slides_sync timestamptz;
+
+alter table public.class_sessions enable row level security;
+create policy "own class sessions" on public.class_sessions for select to authenticated using (user_id = auth.uid());
+
+revoke all on public.class_sessions from anon, authenticated;
+grant select (id, user_id, course, file_name, source, posted_at, session_date, slide_count, status, summary, error, summarized_at, created_at)
+  on public.class_sessions to authenticated;
+grant select (slides_token, last_slides_sync) on public.profiles to authenticated;
+grant select, insert, update, delete on public.class_sessions to service_role;

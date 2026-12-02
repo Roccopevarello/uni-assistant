@@ -10,7 +10,7 @@ export function env(name: string): string {
 
 export const corsHeaders: Record<string, string> = {
   "access-control-allow-origin": "*",
-  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type, x-course, x-file-name, x-source-ref, x-posted-at",
   "access-control-allow-methods": "GET, POST, OPTIONS",
 };
 

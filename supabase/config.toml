@@ -19,3 +19,7 @@ import_map = "./functions/deno.json"
 [functions.calendar]
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+[functions.slides]
+verify_jwt = false
+import_map = "./functions/deno.json"
