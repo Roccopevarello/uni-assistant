@@ -11,6 +11,7 @@
     "@supabase/supabase-js": "2.119.0",
     "openai": "7.54.0",
     "typescript": "5.9.3",
+    "unpdf": "^2.2.0",
     "vitest": "4.1.12",
     "zod": "4.6.7"
   }

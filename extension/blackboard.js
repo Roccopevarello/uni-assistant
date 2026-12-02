@@ -1,8 +1,9 @@
-// Finds .pptx slides in the student's Blackboard courses, using Blackboard's
+// Finds slides (.pptx, .ppt, PDF) in the student's Blackboard courses, using Blackboard's
 // REST API with the student's own browser sign-in. Plain JavaScript, no build
 // step. Every network call goes through `bbFetch`, so this can be tested.
 
-const PPTX = /\.pptx$/i;
+/** Slide files: PowerPoint (new and old) and PDF. */
+const SLIDE_FILE = /\.(pptx|ppt|pdf)$/i;
 const MAX_DEPTH = 5;
 const MAX_ITEMS_PER_COURSE = 600;
 const MAX_COURSES = 25;
@@ -50,7 +51,7 @@ function handler(item) {
 }
 
 /**
- * Every .pptx in one course posted after `since`, as
+ * Every slide file (.pptx, .ppt, .pdf) in one course posted after `since`, as
  * { ref, courseId, contentId, attachmentId, fileName, postedAt }.
  */
 export async function findSlides(bbFetch, courseId, since) {
@@ -81,10 +82,10 @@ export async function findSlides(bbFetch, courseId, since) {
       const isFile = kind === "resource/x-bb-file";
       const mayHoldFiles = isFile || kind === "resource/x-bb-document";
       if (!mayHoldFiles) continue;
-      if (isFile && fileName && !PPTX.test(fileName)) continue;
+      if (isFile && fileName && !SLIDE_FILE.test(fileName)) continue;
       const attachments = await getAll(bbFetch, `${base}/${encodeURIComponent(item.id)}/attachments`, 50).catch(() => []);
       for (const a of attachments) {
-        if (!PPTX.test(a.fileName ?? "")) continue;
+        if (!SLIDE_FILE.test(a.fileName ?? "")) continue;
         found.push({
           ref: `bb:${courseId}:${item.id}:${a.id}`,
           courseId,

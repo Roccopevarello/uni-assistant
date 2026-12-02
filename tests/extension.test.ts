@@ -13,7 +13,7 @@ const api: Record<string, unknown> = {
   [`${C}/_1_1/contents?limit=200`]: {
     results: [
       { id: "f1", title: "Sessions", created: "2026-09-01T00:00:00Z", hasChildren: true, contentHandler: { id: "resource/x-bb-folder" } },
-      { id: "syl", title: "Syllabus", created: "2026-11-20T00:00:00Z", contentHandler: { id: "resource/x-bb-file", file: { fileName: "syllabus.pdf" } } },
+      { id: "syl", title: "Syllabus", created: "2026-11-20T00:00:00Z", contentHandler: { id: "resource/x-bb-file", file: { fileName: "syllabus.docx" } } },
     ],
     paging: { nextPage: `${C}/_1_1/contents?limit=200&offset=200` },
   },
@@ -26,7 +26,7 @@ const api: Record<string, unknown> = {
     ],
   },
   [`${C}/_1_1/contents/s7/attachments`]: { results: [{ id: "a7", fileName: "S7 IV.pptx" }] },
-  [`${C}/_1_1/contents/d8/attachments`]: { results: [{ id: "a8", fileName: "S8.PPTX" }, { id: "x", fileName: "notes.pdf" }] },
+  [`${C}/_1_1/contents/d8/attachments`]: { results: [{ id: "a8", fileName: "S8.PPTX" }, { id: "x", fileName: "S8 handout.pdf" }, { id: "y", fileName: "data.xlsx" }] },
 };
 
 function fakeBlackboard(signedIn = true) {
@@ -54,10 +54,13 @@ describe("Blackboard slides extension", () => {
         sent.push({ ref: slide.ref, course: course.name, size: file.byteLength });
       },
     });
-    expect(sent).toEqual([{ ref: "bb:_1_1:s7:a7", course: "ECONOMETRICS-BBA-SEP-2026", size: 3 }]);
-    expect(out).toEqual({ courses: 1, sent: 1, problems: [] });
+    expect(sent).toEqual([
+      { ref: "bb:_1_1:s7:a7", course: "ECONOMETRICS-BBA-SEP-2026", size: 3 },
+      { ref: "bb:_1_1:d8:x", course: "ECONOMETRICS-BBA-SEP-2026", size: 3 },
+    ]);
+    expect(out).toEqual({ courses: 1, sent: 2, problems: [] });
     expect(calls.some((c) => c.includes("_2_1"))).toBe(false); // unavailable course
-    expect(calls.some((c) => c.includes("/syl/attachments"))).toBe(false); // a PDF, skipped by name
+    expect(calls.some((c) => c.includes("/syl/attachments"))).toBe(false); // a Word file, skipped by name
     expect(calls.some((c) => c.includes("/s1/"))).toBe(false); // older than the lookback
     expect(known.has("bb:_1_1:s7:a7")).toBe(true);
   });

@@ -1,6 +1,6 @@
 // Blackboard Learn REST API with the student's one-time sign-in (three-legged
-// OAuth, "read offline" scope). The server uses it every day to find new .pptx
-// slides in the student's courses. Needs the app registered on Blackboard's
+// OAuth, "read offline" scope). The server uses it every day to find new slides
+// (.pptx, .ppt, PDF) in the student's courses. Needs the app registered on Blackboard's
 // developer portal and switched on by the university's Blackboard admin.
 
 export class BlackboardAuthError extends Error {}
@@ -74,7 +74,8 @@ export interface FoundSlide {
   postedAt: string | null;
 }
 
-const PPTX = /\.pptx$/i;
+/** Slide files: PowerPoint (new and old) and PDF. */
+const SLIDE_FILE = /\.(pptx|ppt|pdf)$/i;
 const MAX_DEPTH = 5;
 const MAX_ITEMS_PER_COURSE = 600;
 const MAX_COURSES = 25;
@@ -123,7 +124,7 @@ export async function listCourses(bb: BbFetch, userId: string): Promise<BbCourse
   return courses;
 }
 
-/** Every .pptx in one course posted on or after `since` (ISO time), or all when since is null. */
+/** Every slide file (.pptx, .ppt, .pdf) in one course posted on or after `since` (ISO time), or all when since is null. */
 export async function findSlides(bb: BbFetch, courseId: string, since: string | null): Promise<FoundSlide[]> {
   const base = `/learn/api/public/v1/courses/${encodeURIComponent(courseId)}/contents`;
   const found: FoundSlide[] = [];
@@ -150,10 +151,10 @@ export async function findSlides(bb: BbFetch, courseId: string, since: string | 
       const isFile = kind === "resource/x-bb-file";
       if (!isFile && kind !== "resource/x-bb-document") continue;
       const fileName: string | undefined = item.contentHandler?.file?.fileName;
-      if (isFile && fileName && !PPTX.test(fileName)) continue;
+      if (isFile && fileName && !SLIDE_FILE.test(fileName)) continue;
       const attachments = await getAll(bb, `${base}/${encodeURIComponent(item.id)}/attachments`, 50).catch(() => []);
       for (const a of attachments) {
-        if (!PPTX.test(a.fileName ?? "")) continue;
+        if (!SLIDE_FILE.test(a.fileName ?? "")) continue;
         found.push({
           ref: `bb:${courseId}:${item.id}:${a.id}`,
           courseId,

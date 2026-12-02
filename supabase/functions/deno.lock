@@ -4,6 +4,7 @@
     "npm:@anthropic-ai/sdk@1.7.0": "1.7.0_zod@4.6.7",
     "npm:@supabase/supabase-js@2.119.0": "2.119.0",
     "npm:openai@7.54.0": "7.54.0_zod@4.6.7",
+    "npm:unpdf@2.2.0": "2.2.0",
     "npm:zod@4.6.7": "4.6.7"
   },
   "npm": {
@@ -109,6 +110,9 @@
     "tslib@2.8.1": {
       "integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="
     },
+    "unpdf@2.2.0": {
+      "integrity": "sha512-E33ir6FPxrLuRlhLJ3KbPwcOnHozd6ITe/uhr22+Oiis6e7YQ9N/9K7hfMe1aZ9yoO6eypgI1Cc7UuYP6BkyWw=="
+    },
     "zod@4.6.7": {
       "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="
     }
@@ -118,6 +122,7 @@
       "npm:@anthropic-ai/sdk@1.7.0",
       "npm:@supabase/supabase-js@2.119.0",
       "npm:openai@7.54.0",
+      "npm:unpdf@2.2.0",
       "npm:zod@4.6.7"
     ]
   }

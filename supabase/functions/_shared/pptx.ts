@@ -85,7 +85,7 @@ export async function extractDeck(data: Uint8Array): Promise<Deck> {
   try {
     entries = listZip(data);
   } catch (err) {
-    if (err instanceof ZipError) throw new PptxError("That isn't a .pptx file. Older .ppt files need to be saved as .pptx first.");
+    if (err instanceof ZipError) throw new PptxError("That .pptx file couldn't be opened. It may be damaged.");
     throw err;
   }
   const decoder = new TextDecoder();

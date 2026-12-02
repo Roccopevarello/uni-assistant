@@ -59,7 +59,7 @@ export interface ClassSession {
   source: "blackboard" | "upload";
   session_date: string;
   slide_count: number;
-  status: "pending" | "done" | "failed";
+  status: "pending" | "done" | "failed" | "skipped";
   summary: SessionSummary | null;
   error: string | null;
 }

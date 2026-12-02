@@ -1,10 +1,11 @@
-// The daily Blackboard check on the server: new .pptx slides from the student's
+// The daily Blackboard check on the server: new slides (.pptx, .ppt, PDF) from the student's
 // courses become class sessions, ready to be summarised (Deno, uses the database).
 import { BlackboardAuthError, blackboardRefresh, syncSlides, type SyncResult } from "./blackboard.ts";
 import { decrypt, encrypt } from "./crypto.ts";
-import { extractDeck, PptxError } from "./pptx.ts";
+import { PptxError } from "./pptx.ts";
 import { adminClient, blackboardApp, encryptionKey } from "./server.ts";
 import { storeSession } from "./sessions.ts";
+import { extractSlides } from "./slides.ts";
 import { matchCourse } from "./summary.ts";
 
 /** Slides posted in the last this-many days are picked up; older ones are left alone. */
@@ -49,9 +50,9 @@ export async function syncBlackboard(p: BlackboardStudent, deadline: number): Pr
       since: new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString(),
       deadline,
       save: async (slide, course, file) => {
-        let deck;
+        let extracted;
         try {
-          deck = await extractDeck(file);
+          extracted = await extractSlides(file);
         } catch (err) {
           if (err instanceof PptxError) throw new Error(err.message);
           throw err;
@@ -65,7 +66,8 @@ export async function syncBlackboard(p: BlackboardStudent, deadline: number): Pr
           source: "blackboard",
           sourceRef: slide.ref,
           postedAt: Number.isNaN(posted.getTime()) ? new Date() : posted,
-          deck,
+          deck: extracted.deck,
+          skipped: extracted.notSlides,
         });
       },
     });

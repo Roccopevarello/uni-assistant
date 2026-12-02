@@ -17,11 +17,13 @@ export interface NewSession {
   sourceRef: string;
   postedAt: Date;
   deck: Deck;
+  /** Why this file isn't summarised (not slides). Stored so it's not fetched again. */
+  skipped?: string | null;
 }
 
 /** Saves a deck. Returns null when this file was already saved before. */
 export async function storeSession(s: NewSession): Promise<string | null> {
-  const empty = tooLittleText(s.deck);
+  const empty = !s.skipped && tooLittleText(s.deck);
   const { data, error } = await adminClient()
     .from("class_sessions")
     .upsert(
@@ -35,9 +37,9 @@ export async function storeSession(s: NewSession): Promise<string | null> {
         session_date: localNow(s.timeZone, s.postedAt).date,
         slide_count: s.deck.slides.length,
         deck: s.deck,
-        status: empty ? "failed" : "pending",
-        attempts: empty ? MAX_ATTEMPTS : 0,
-        error: empty ? "These slides are mostly pictures, so there's no text to summarise." : null,
+        status: s.skipped ? "skipped" : empty ? "failed" : "pending",
+        attempts: s.skipped || empty ? MAX_ATTEMPTS : 0,
+        error: s.skipped ?? (empty ? "These slides are mostly pictures, so there's no text to summarise." : null),
       },
       { onConflict: "user_id,source_ref", ignoreDuplicates: true },
     )
@@ -83,7 +85,7 @@ export async function summarizePending(userId: string, ai: AiClient, deadline: n
     .from("class_sessions")
     .select("id")
     .eq("user_id", userId)
-    .neq("status", "done")
+    .in("status", ["pending", "failed"])
     .lt("attempts", MAX_ATTEMPTS)
     .order("posted_at")
     .limit(limit);

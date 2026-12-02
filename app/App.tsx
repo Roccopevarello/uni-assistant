@@ -68,7 +68,7 @@ export default function App() {
       supabase.from("briefings").select("*").order("run_date", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("deadlines").select("id, course, task, action, due_date, due_time, source").order("due_date").order("due_time"),
       supabase.from("mail_connections").select("provider, email, connected_at"),
-      supabase.from("class_sessions").select(SESSION_COLUMNS).order("session_date", { ascending: false }).order("posted_at", { ascending: false }).limit(150),
+      supabase.from("class_sessions").select(SESSION_COLUMNS).neq("status", "skipped").order("session_date", { ascending: false }).order("posted_at", { ascending: false }).limit(150),
     ]);
     if (p.error || !p.data) {
       setLoadError("Couldn't load your account. Pull down to try again.");

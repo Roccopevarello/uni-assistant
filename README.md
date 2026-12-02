@@ -20,8 +20,8 @@ Chrome extension and are not built yet.
 | `supabase/functions/save-settings` | edge function | Checks and stores the AI key, Blackboard link, courses, time zone |
 | `supabase/functions/oauth-start`, `oauth-callback` | edge functions | Read-only sign-in to Outlook (IE account) or Gmail |
 | `supabase/functions/calendar` | edge function | The private "IE Deadlines" calendar link |
-| `supabase/functions/slides` | edge function | Takes class slides (.pptx), pulls out the text and writes the session summary |
-| `extension/` | Chrome extension | Fallback until Blackboard sign-in is approved: finds new .pptx slides in the student's courses and sends them to `slides` |
+| `supabase/functions/slides` | edge function | Takes class slides (.pptx, .ppt or PDF), pulls out the text and writes the session summary |
+| `extension/` | Chrome extension | Fallback until Blackboard sign-in is approved: finds new slides (.pptx, .ppt, PDF) in the student's courses and sends them to `slides` |
 | `supabase/functions/_shared/` | shared code | Deadline rules, Blackboard feed, AI calls, briefing (unit tested) |
 
 Rules carried over from the Mac version: a deadline becomes an all-day event 2
@@ -126,7 +126,7 @@ student's own AI key, like the briefing.
 
 **Main route, fully automatic: Blackboard sign-in.** Each student signs in to
 Blackboard once (Settings > Class slides from Blackboard). Every morning the
-daily check then lists their courses, finds .pptx files posted in the last 30
+daily check then lists their courses, finds slide files (.pptx, .ppt, PDF) posted in the last 30
 days that it hasn't seen, reads them and writes the summaries. Nothing needs the
 student's computer. Setup, once:
 
@@ -153,8 +153,12 @@ unpacked, then paste the slides link from Settings. It checks at most once every
 
 Slides are summarised as soon as they arrive. Any that couldn't be (no key yet,
 AI error) are retried in the next morning's check, and the briefing lists the
-summaries written in the last day. Students can also add a .pptx by hand in the
-Summary tab. Only .pptx is read for now (not .ppt or PDF), and slides that are
+summaries written in the last day. Students can also add slides by hand in the
+Summary tab. All three formats are read: .pptx (with speaker notes), old .ppt
+(with speaker notes) and PDF (one slide per page). Blackboard also holds
+readings and syllabi as PDFs, so a PDF found there is summarised only when most
+of its pages are landscape, like slides; portrait PDFs are skipped (a PDF the
+student picks by hand is always summarised). Slides that are
 only pictures can't be summarised.
 
 ## Development

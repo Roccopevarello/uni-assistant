@@ -9,12 +9,14 @@ create table public.class_sessions (
   file_name text not null,
   source text not null check (source in ('blackboard', 'upload')),
   -- Blackboard: bb:<course id>:<content id>:<attachment id>. Upload: upload:<sha-256 of the file>.
+  -- Slides can be .pptx, .ppt or PDF.
   source_ref text not null,
   posted_at timestamptz not null default now(),
   session_date date not null,
   slide_count integer not null default 0,
   deck jsonb not null,
-  status text not null default 'pending' check (status in ('pending', 'done', 'failed')),
+  -- skipped: a file that isn't class slides (e.g. a portrait PDF reading); kept so it isn't fetched again.
+  status text not null default 'pending' check (status in ('pending', 'done', 'failed', 'skipped')),
   attempts smallint not null default 0,
   summary jsonb,
   error text,
@@ -23,7 +25,7 @@ create table public.class_sessions (
   unique (user_id, source_ref)
 );
 create index class_sessions_user_date on public.class_sessions (user_id, session_date desc);
-create index class_sessions_pending on public.class_sessions (user_id) where status <> 'done';
+create index class_sessions_pending on public.class_sessions (user_id) where status in ('pending', 'failed');
 
 -- Blackboard sign-in (once, in the app): the server then checks courses daily.
 -- The browser extension, the fallback, sends slides with slides_token instead.

@@ -6,7 +6,14 @@ import { callFunction } from "../lib/supabase";
 import type { ClassSession, Profile } from "../lib/types";
 import { Body, Bullets, Button, Card, Chips, Field, Notice, useTheme } from "../ui";
 
-const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const SLIDE_TYPES = [
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-powerpoint",
+  "application/pdf",
+  ".pptx",
+  ".ppt",
+  ".pdf",
+];
 const ALL = "All courses";
 
 async function readAsset(asset: DocumentPicker.DocumentPickerAsset): Promise<ArrayBuffer> {
@@ -23,11 +30,11 @@ function AddSlides({ profile, reload }: { profile: Profile; reload: () => Promis
 
   async function pick() {
     setMsg(null);
-    const res = await DocumentPicker.getDocumentAsync({ type: [PPTX, ".pptx"], multiple: false, copyToCacheDirectory: true });
+    const res = await DocumentPicker.getDocumentAsync({ type: SLIDE_TYPES, multiple: false, copyToCacheDirectory: true });
     if (res.canceled || !res.assets?.length) return;
     const asset = res.assets[0];
-    if (!asset.name.toLowerCase().endsWith(".pptx")) {
-      setMsg({ text: "Pick a .pptx file. Older .ppt files need to be saved as .pptx first.", tone: "error" });
+    if (!/\.(pptx|ppt|pdf)$/i.test(asset.name)) {
+      setMsg({ text: "Pick PowerPoint slides (.pptx or .ppt) or a PDF.", tone: "error" });
       return;
     }
     setBusy(true);
@@ -48,13 +55,13 @@ function AddSlides({ profile, reload }: { profile: Profile; reload: () => Promis
 
   return (
     <Card title="Add slides yourself">
-      <Body muted>For a deck that isn't on Blackboard, or before the extension is set up. Pick the course, then the .pptx file.</Body>
+      <Body muted>For a deck that isn't on Blackboard, or before the extension is set up. Pick the course, then the slides: PowerPoint (.pptx or .ppt) or PDF.</Body>
       {profile.courses.length ? (
         <Chips options={profile.courses} value={course} onChange={setCourse} />
       ) : (
         <Field label="Course" value={course} onChangeText={setCourse} autoCapitalize="words" placeholder="Econometrics" />
       )}
-      <Button label="Choose a .pptx file" onPress={pick} busy={busy} disabled={!course.trim()} />
+      <Button label="Choose slides" onPress={pick} busy={busy} disabled={!course.trim()} />
       {busy ? <Text style={{ color: t.muted }}>Reading the slides and writing the summary. This can take a minute.</Text> : null}
       {msg ? msg.tone === "error" ? <Notice tone="error" text={msg.text} /> : <Text style={{ color: t.muted }}>{msg.text}</Text> : null}
     </Card>

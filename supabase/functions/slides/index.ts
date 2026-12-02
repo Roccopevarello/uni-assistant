@@ -1,4 +1,4 @@
-// Class slides in, summaries out.
+// Class slides in (.pptx, .ppt or PDF), summaries out.
 // - The Blackboard browser extension sends each new .pptx it finds with the
 //   student's private slides link (?token=...). GET with the token lists the
 //   files already received, so the extension only sends new ones.
@@ -6,9 +6,10 @@
 //   summary: POST {"action":"summarize","id":"..."}.
 import { AiKeyError, createAiClient, type AiClient, type AiProvider } from "../_shared/ai.ts";
 import { decrypt } from "../_shared/crypto.ts";
-import { extractDeck, MAX_PPTX_BYTES, PptxError, tooLittleText } from "../_shared/pptx.ts";
+import { MAX_PPTX_BYTES, PptxError, tooLittleText } from "../_shared/pptx.ts";
 import { adminClient, encryptionKey, HttpError, json, requireUser, serve } from "../_shared/server.ts";
 import { storeSession, summarizeStored } from "../_shared/sessions.ts";
+import { extractSlides } from "../_shared/slides.ts";
 import { matchCourse } from "../_shared/summary.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
@@ -87,14 +88,14 @@ serve(async (req) => {
     }
   }
 
-  // A .pptx file.
+  // A slide file: .pptx, .ppt or PDF.
   const length = Number(req.headers.get("content-length") ?? 0);
   if (length > MAX_PPTX_BYTES) throw new HttpError(413, "That file is too large (60 MB at most)");
   const data = new Uint8Array(await req.arrayBuffer());
   if (!data.length) throw new HttpError(400, "No file was sent");
   if (data.length > MAX_PPTX_BYTES) throw new HttpError(413, "That file is too large (60 MB at most)");
 
-  const fileName = header(req, "x-file-name").slice(0, 200) || "slides.pptx";
+  const fileName = header(req, "x-file-name").slice(0, 200) || "slides";
   const course = header(req, "x-course").slice(0, 200);
   if (!course) throw new HttpError(400, "Pick the course these slides are for");
   let sourceRef: string;
@@ -108,9 +109,9 @@ serve(async (req) => {
     sourceRef = `upload:${await sha256(data)}`;
   }
 
-  let deck;
+  let extracted;
   try {
-    deck = await extractDeck(data);
+    extracted = await extractSlides(data);
   } catch (err) {
     if (err instanceof PptxError) throw new HttpError(400, err.message);
     throw err;
@@ -124,9 +125,14 @@ serve(async (req) => {
     source: token ? "blackboard" : "upload",
     sourceRef,
     postedAt,
-    deck,
+    deck: extracted.deck,
+    // From Blackboard, a portrait PDF is most likely a reading: keep it out of the summaries.
+    // A file the student picks themselves is always summarised.
+    skipped: token ? extracted.notSlides : null,
   });
   if (!id) return json({ ok: true, duplicate: true, message: "These slides were already added." });
+  const deck = extracted.deck;
+  if (token && extracted.notSlides) return json({ ok: true, id, skipped: extracted.notSlides });
 
   if (tooLittleText(deck)) return json({ ok: true, id, message: "Saved, but these slides are mostly pictures, so there's no text to summarise." });
   const ai = await aiFor(profile);

@@ -25,10 +25,14 @@ const api: Record<string, unknown> = {
     results: [
       { id: "s7", created: "2026-11-30T09:00:00Z", contentHandler: { id: "resource/x-bb-file", file: { fileName: "S7.pptx" } } },
       { id: "s1", created: "2026-09-10T09:00:00Z", contentHandler: { id: "resource/x-bb-file", file: { fileName: "S1.pptx" } } },
-      { id: "pdf", created: "2026-11-30T09:00:00Z", contentHandler: { id: "resource/x-bb-file", file: { fileName: "reading.pdf" } } },
+      { id: "s6", created: "2026-11-23T09:00:00Z", contentHandler: { id: "resource/x-bb-file", file: { fileName: "S6 old format.ppt" } } },
+      { id: "s5", created: "2026-11-16T09:00:00Z", contentHandler: { id: "resource/x-bb-file", file: { fileName: "S5.pdf" } } },
+      { id: "pdf", created: "2026-11-30T09:00:00Z", contentHandler: { id: "resource/x-bb-file", file: { fileName: "grades.xlsx" } } },
     ],
   },
   [`${C}/_1_1/contents/s7/attachments`]: { results: [{ id: "a7", fileName: "S7.pptx" }] },
+  [`${C}/_1_1/contents/s6/attachments`]: { results: [{ id: "a6", fileName: "S6 old format.ppt" }] },
+  [`${C}/_1_1/contents/s5/attachments`]: { results: [{ id: "a5", fileName: "S5.pdf" }] },
   [`${C}/_9_1/contents?limit=200`]: {
     results: [{ id: "d3", created: "2026-12-01T09:00:00Z", contentHandler: { id: "resource/x-bb-document" } }],
   },
@@ -87,17 +91,19 @@ describe("daily Blackboard check on the server", () => {
     });
     expect(saved).toEqual([
       { ref: "bb:_1_1:s7:a7", course: "ECONOMETRICS-BBA-SEP-2026", bytes: 2 },
+      { ref: "bb:_1_1:s6:a6", course: "ECONOMETRICS-BBA-SEP-2026", bytes: 2 },
+      { ref: "bb:_1_1:s5:a5", course: "ECONOMETRICS-BBA-SEP-2026", bytes: 2 },
       { ref: "bb:_9_1:d3:a3", course: "Public Economics", bytes: 2 },
     ]);
-    expect(out).toEqual({ courses: 2, sent: 2, problems: [] });
+    expect(out).toEqual({ courses: 2, sent: 4, problems: [] });
     expect(calls.some((c) => c.includes("_2_1"))).toBe(false);
-    expect(calls.some((c) => c.includes("/pdf/"))).toBe(false);
+    expect(calls.some((c) => c.includes("/pdf/"))).toBe(false); // a spreadsheet, skipped by name
   });
 
   it("skips slides it already has", async () => {
     const { bb, calls } = fakeBb();
     const out = await syncSlides({
-      bb, userId: "u-1", known: new Set(["bb:_1_1:s7:a7", "bb:_9_1:d3:a3"]), since: null, deadline: Date.now() + 60_000,
+      bb, userId: "u-1", known: new Set(["bb:_1_1:s7:a7", "bb:_1_1:s6:a6", "bb:_1_1:s5:a5", "bb:_9_1:d3:a3"]), since: null, deadline: Date.now() + 60_000,
       save: async () => { throw new Error("should not save"); },
     });
     expect(out.sent).toBe(0);
