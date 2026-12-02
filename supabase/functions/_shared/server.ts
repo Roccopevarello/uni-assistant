@@ -1,5 +1,6 @@
 // Helpers used by every edge function (Deno runtime).
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+import type { BlackboardApp } from "./blackboard.ts";
 import type { MailProvider, OAuthApp } from "./mail.ts";
 
 export function env(name: string): string {
@@ -10,7 +11,7 @@ export function env(name: string): string {
 
 export const corsHeaders: Record<string, string> = {
   "access-control-allow-origin": "*",
-  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type, x-course, x-file-name, x-source-ref, x-posted-at",
   "access-control-allow-methods": "GET, POST, OPTIONS",
 };
 
@@ -67,6 +68,23 @@ export function oauthApp(provider: MailProvider): OAuthApp {
   return {
     clientId: env(`${prefix}_CLIENT_ID`),
     clientSecret: env(`${prefix}_CLIENT_SECRET`),
+    redirectUri: `${env("SUPABASE_URL")}/functions/v1/oauth-callback`,
+  };
+}
+
+/**
+ * The app's registration on Blackboard's developer portal. Null until
+ * BLACKBOARD_APP_KEY and BLACKBOARD_APP_SECRET are set.
+ */
+export function blackboardApp(): BlackboardApp | null {
+  const key = Deno.env.get("BLACKBOARD_APP_KEY");
+  const secret = Deno.env.get("BLACKBOARD_APP_SECRET");
+  if (!key || !secret) return null;
+  const host = (Deno.env.get("BLACKBOARD_FEED_HOSTS") ?? "blackboard.ie.edu").split(",")[0].trim();
+  return {
+    base: (Deno.env.get("BLACKBOARD_URL") ?? `https://${host}`).replace(/\/$/, ""),
+    key,
+    secret,
     redirectUri: `${env("SUPABASE_URL")}/functions/v1/oauth-callback`,
   };
 }

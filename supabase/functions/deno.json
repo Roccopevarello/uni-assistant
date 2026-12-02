@@ -5,6 +5,7 @@
     "openai": "npm:openai@7.54.0",
     "openai/": "npm:/openai@7.54.0/",
     "zod": "npm:zod@4.6.7",
-    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.119.0"
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.119.0",
+    "unpdf": "npm:unpdf@2.2.0"
   }
 }

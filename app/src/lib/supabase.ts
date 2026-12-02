@@ -19,8 +19,12 @@ export const supabase = createClient(url || "https://placeholder.supabase.co", a
 });
 
 /** Calls one of the server functions as the signed-in student. */
-export async function callFunction<T = { ok: boolean }>(name: string, body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke(name, { body });
+export async function callFunction<T = { ok: boolean }>(
+  name: string,
+  body: Record<string, unknown> | ArrayBuffer,
+  headers?: Record<string, string>,
+): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body, headers });
   if (error) {
     // The server answers with { error: "..." } in plain words.
     const ctx = (error as { context?: Response }).context;

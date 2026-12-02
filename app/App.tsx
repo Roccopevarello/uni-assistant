@@ -4,10 +4,11 @@ import { StatusBar } from "expo-status-bar";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, RefreshControl, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { configured, supabase } from "./src/lib/supabase";
-import { PROFILE_COLUMNS, type BriefingRow, type DeadlineRow, type Mailbox, type Profile } from "./src/lib/types";
+import { PROFILE_COLUMNS, SESSION_COLUMNS, type BriefingRow, type ClassSession, type DeadlineRow, type Mailbox, type Profile } from "./src/lib/types";
 import Deadlines from "./src/screens/Deadlines";
 import Settings from "./src/screens/Settings";
 import SignIn from "./src/screens/SignIn";
+import Summary from "./src/screens/Summary";
 import Today from "./src/screens/Today";
 import { Body, Card, Notice, useTheme } from "./src/ui";
 
@@ -17,13 +18,14 @@ if (Platform.OS !== "web") {
   });
 }
 
-type Tab = "today" | "deadlines" | "settings";
+type Tab = "today" | "deadlines" | "summary" | "settings";
 
 interface Data {
   profile: Profile;
   briefing: BriefingRow | null;
   deadlines: DeadlineRow[];
   mailboxes: Mailbox[];
+  sessions: ClassSession[];
 }
 
 /** After mailbox sign-in on the web, the server sends the browser back with a result in the URL. */
@@ -32,8 +34,12 @@ function readReturnNotice(): string | null {
   const params = new URLSearchParams(window.location.search);
   const ok = params.get("mailbox_connected");
   const err = params.get("mailbox_error");
-  if (!ok && !err) return null;
+  const bbOk = params.get("blackboard_connected");
+  const bbErr = params.get("blackboard_error");
+  if (!ok && !err && !bbOk && !bbErr) return null;
   window.history.replaceState(null, "", window.location.pathname);
+  if (bbOk) return "Blackboard connected. New slides will be summarised every day.";
+  if (bbErr) return `Blackboard not connected: ${bbErr}`;
   return ok ? `Connected ${ok}.` : `Mailbox not connected: ${err}`;
 }
 
@@ -57,11 +63,12 @@ export default function App() {
   }, []);
 
   const load = useCallback(async () => {
-    const [p, b, d, m] = await Promise.all([
+    const [p, b, d, m, c] = await Promise.all([
       supabase.from("profiles").select(PROFILE_COLUMNS).single(),
       supabase.from("briefings").select("*").order("run_date", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("deadlines").select("id, course, task, action, due_date, due_time, source").order("due_date").order("due_time"),
       supabase.from("mail_connections").select("provider, email, connected_at"),
+      supabase.from("class_sessions").select(SESSION_COLUMNS).neq("status", "skipped").order("session_date", { ascending: false }).order("posted_at", { ascending: false }).limit(150),
     ]);
     if (p.error || !p.data) {
       setLoadError("Couldn't load your account. Pull down to try again.");
@@ -73,6 +80,7 @@ export default function App() {
       briefing: (b.data as BriefingRow | null) ?? null,
       deadlines: (d.data as DeadlineRow[]) ?? [],
       mailboxes: (m.data as Mailbox[]) ?? [],
+      sessions: (c.data as ClassSession[]) ?? [],
     });
   }, []);
 
@@ -102,6 +110,7 @@ export default function App() {
   const tabs: { key: Tab; label: string }[] = [
     { key: "today", label: "Today" },
     { key: "deadlines", label: "Deadlines" },
+    { key: "summary", label: "Summary" },
     { key: "settings", label: "Settings" },
   ];
 
@@ -134,6 +143,8 @@ export default function App() {
           <Today profile={data.profile} briefing={data.briefing} reload={load} goToSettings={() => setTab("settings")} />
         ) : tab === "deadlines" ? (
           <Deadlines profile={data.profile} deadlines={data.deadlines} />
+        ) : tab === "summary" ? (
+          <Summary profile={data.profile} sessions={data.sessions} reload={load} goToSettings={() => setTab("settings")} />
         ) : (
           <Settings profile={data.profile} mailboxes={data.mailboxes} reload={load} />
         )}

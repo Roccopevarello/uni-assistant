@@ -10,6 +10,6 @@
     "lib": ["ES2022", "DOM"],
     "types": []
   },
-  "exclude": ["supabase/functions/_shared/server.ts"],
+  "exclude": ["supabase/functions/_shared/server.ts", "supabase/functions/_shared/sessions.ts", "supabase/functions/_shared/bb-sync.ts"],
   "include": ["supabase/functions/_shared/**/*.ts", "tests/**/*.ts"]
 }

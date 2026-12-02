@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Uni Assistant for Blackboard",
+  "version": "0.2.0",
+  "description": "Once a day, finds the slides (PowerPoint or PDF) your professors post on Blackboard and sends them to Uni Assistant for class summaries.",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://blackboard.ie.edu/*", "https://*.supabase.co/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Uni Assistant", "default_popup": "popup.html" },
+  "options_page": "popup.html",
+  "icons": { "128": "icon.png" }
+}
