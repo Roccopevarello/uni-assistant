@@ -7,6 +7,7 @@ import { decrypt, encrypt } from "../_shared/crypto.ts";
 import { eventName, localNow, type Deadline } from "../_shared/deadlines.ts";
 import { fetchMail, fetchTodayEvents, MailAuthError, refreshAccess, type MailProvider } from "../_shared/mail.ts";
 import { runDailyCheck } from "../_shared/pipeline.ts";
+import { BlackboardSignInExpired, syncBlackboard } from "../_shared/bb-sync.ts";
 import { summarizePending } from "../_shared/sessions.ts";
 import type { Email } from "../_shared/triage.ts";
 import {
@@ -24,7 +25,9 @@ import {
 
 /** Stop starting new students after this long, so one call stays inside the function time limit. */
 const TIME_BUDGET_MS = 300_000;
-/** Longest a student's run spends on class summaries left over from the day. */
+/** Longest a student's run spends looking for new slides on Blackboard. */
+const BLACKBOARD_BUDGET_MS = 90_000;
+/** Longest a student's run spends writing class summaries. */
 const SUMMARY_BUDGET_MS = 90_000;
 const UNIVERSITY = Deno.env.get("UNIVERSITY_NAME") ?? "IE University";
 
@@ -37,6 +40,8 @@ interface Profile {
   ai_model: string | null;
   ai_key_enc: string | null;
   blackboard_feed_enc: string | null;
+  blackboard_refresh_enc: string | null;
+  blackboard_user_id: string | null;
   expo_push_token: string | null;
   last_mail_check: string | null;
   last_run_date: string | null;
@@ -44,7 +49,7 @@ interface Profile {
 }
 
 const PROFILE_COLUMNS =
-  "user_id, time_zone, briefing_hour, courses, ai_provider, ai_model, ai_key_enc, blackboard_feed_enc, expo_push_token, last_mail_check, last_run_date, pending_questions";
+  "user_id, time_zone, briefing_hour, courses, ai_provider, ai_model, ai_key_enc, blackboard_feed_enc, blackboard_refresh_enc, blackboard_user_id, expo_push_token, last_mail_check, last_run_date, pending_questions";
 
 function toDeadline(row: Record<string, string | null>): Deadline {
   return {
@@ -116,8 +121,20 @@ async function runForStudent(p: Profile): Promise<{ ok: boolean; message: string
     }
   }
 
-  // Class summaries: slides that arrived but weren't summarised yet (no key at
-  // the time, or the AI failed). Then list every summary from the last day.
+  // Class summaries. First new slides from Blackboard (when the student signed
+  // in to Blackboard in the app), then summarise everything still waiting:
+  // today's slides, extension uploads, earlier failures. Then list every
+  // summary written in the last day.
+  try {
+    await syncBlackboard(p, Date.now() + BLACKBOARD_BUDGET_MS);
+  } catch (err) {
+    console.error("blackboard sync", err);
+    warnings.push(
+      err instanceof BlackboardSignInExpired
+        ? "Sign in to Blackboard again in Settings: access stopped working, so no new slides came in."
+        : "Couldn't check Blackboard for new slides this time.",
+    );
+  }
   try {
     await summarizePending(p.user_id, ai, Date.now() + SUMMARY_BUDGET_MS);
   } catch (err) {

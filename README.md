@@ -21,7 +21,7 @@ Chrome extension and are not built yet.
 | `supabase/functions/oauth-start`, `oauth-callback` | edge functions | Read-only sign-in to Outlook (IE account) or Gmail |
 | `supabase/functions/calendar` | edge function | The private "IE Deadlines" calendar link |
 | `supabase/functions/slides` | edge function | Takes class slides (.pptx), pulls out the text and writes the session summary |
-| `extension/` | Chrome extension | Once a day, finds new .pptx slides in the student's Blackboard courses and sends them to `slides` |
+| `extension/` | Chrome extension | Fallback until Blackboard sign-in is approved: finds new .pptx slides in the student's courses and sends them to `slides` |
 | `supabase/functions/_shared/` | shared code | Deadline rules, Blackboard feed, AI calls, briefing (unit tested) |
 
 Rules carried over from the Mac version: a deadline becomes an all-day event 2
@@ -64,6 +64,8 @@ Set the function secrets (Supabase dashboard > Edge Functions > Secrets, or
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | From the Microsoft app registration (below) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From the Google OAuth client (optional) |
 | `BLACKBOARD_FEED_HOSTS` | Optional. Defaults to `blackboard.ie.edu` |
+| `BLACKBOARD_APP_KEY`, `BLACKBOARD_APP_SECRET` | From Blackboard's developer portal, for class summaries (section 6). Until set, students use the Chrome extension |
+| `BLACKBOARD_URL` | Optional. Defaults to `https://` + the first `BLACKBOARD_FEED_HOSTS` entry |
 | `UNIVERSITY_NAME` | Optional. Defaults to `IE University` |
 
 Then open `supabase/setup/schedule.sql`, fill in the two placeholders and run it
@@ -122,18 +124,32 @@ Every class session's slides become a short summary: overview, key points, key
 terms, what to do before next class, and a few self-test questions. It uses the
 student's own AI key, like the briefing.
 
-Blackboard course files are only visible to a signed-in student, and IE hasn't
-registered the app for Blackboard's API, so the server can't fetch them itself.
-The `extension/` folder is a small Chrome extension that uses the student's own
-Blackboard sign-in instead:
+**Main route, fully automatic: Blackboard sign-in.** Each student signs in to
+Blackboard once (Settings > Class slides from Blackboard). Every morning the
+daily check then lists their courses, finds .pptx files posted in the last 30
+days that it hasn't seen, reads them and writes the summaries. Nothing needs the
+student's computer. Setup, once:
 
-1. Chrome > Extensions > turn on Developer mode > Load unpacked > pick `extension/`.
-   (Publishing it on the Chrome Web Store removes this step for students.)
-2. In the app, Settings > Class slides from Blackboard > Copy slides link, and
-   paste it in the extension.
-3. The extension checks every few hours, at most once every 20 hours, and also
-   when the student opens Blackboard. It sends .pptx files posted in the last
-   30 days (or the whole term, if ticked) that the server hasn't seen yet.
+1. Register on the [Blackboard developer portal](https://developer.blackboard.com)
+   and create an application. You get an **Application ID**, a **Key** and a
+   **Secret**.
+2. Set `BLACKBOARD_APP_KEY` and `BLACKBOARD_APP_SECRET` as function secrets.
+3. Ask IE's Blackboard administrator to add the app (Administrator Panel >
+   REST API Integrations > Create Integration, with the Application ID). The
+   integration's "Learn user" can be a low-privilege account and "End user
+   access" must be **Yes**, so each student's sign-in reads only what they can
+   see. Until this is done, the sign-in button shows a message and students can
+   use the extension below.
+
+The app asks Blackboard for `read offline` access only. The refresh token is
+stored encrypted, like the mailbox tokens. If it stops working, the briefing
+asks the student to sign in again.
+
+**Fallback: Chrome extension.** `extension/` is a small Chrome extension that
+uses the student's own Blackboard session in the browser, for when the sign-in
+isn't approved yet. Load it with Chrome > Extensions > Developer mode > Load
+unpacked, then paste the slides link from Settings. It checks at most once every
+20 hours while Chrome is open, and whenever the student opens Blackboard.
 
 Slides are summarised as soon as they arrive. Any that couldn't be (no key yet,
 AI error) are retried in the next morning's check, and the briefing lists the

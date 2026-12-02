@@ -178,13 +178,10 @@ export default function Summary({
           <Button label="Open settings" onPress={goToSettings} />
         </Card>
       ) : null}
-      {!profile.last_slides_sync ? (
+      {!profile.has_blackboard_login && !profile.last_slides_sync ? (
         <Card title="Connect Blackboard">
-          <Body>
-            Blackboard only shows course files to you when you're signed in, so a small Chrome extension checks your courses
-            once a day and sends new slides here. Set it up once in Settings.
-          </Body>
-          <Button label="Set up the extension" kind="secondary" onPress={goToSettings} />
+          <Body>Sign in to Blackboard once in Settings. After that, new slides are found and summarised every morning.</Body>
+          <Button label="Connect Blackboard" kind="secondary" onPress={goToSettings} />
         </Card>
       ) : null}
       {courses.length > 1 ? <Chips options={[ALL, ...courses]} value={filter} onChange={setFilter} /> : null}

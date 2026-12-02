@@ -25,8 +25,12 @@ create table public.class_sessions (
 create index class_sessions_user_date on public.class_sessions (user_id, session_date desc);
 create index class_sessions_pending on public.class_sessions (user_id) where status <> 'done';
 
--- The Blackboard browser extension sends slides with this private token instead of a sign-in.
+-- Blackboard sign-in (once, in the app): the server then checks courses daily.
+-- The browser extension, the fallback, sends slides with slides_token instead.
 alter table public.profiles
+  add column blackboard_refresh_enc text,
+  add column blackboard_user_id text,
+  add column has_blackboard_login boolean generated always as (blackboard_refresh_enc is not null) stored,
   add column slides_token text not null unique default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
   add column last_slides_sync timestamptz;
 
@@ -36,5 +40,5 @@ create policy "own class sessions" on public.class_sessions for select to authen
 revoke all on public.class_sessions from anon, authenticated;
 grant select (id, user_id, course, file_name, source, posted_at, session_date, slide_count, status, summary, error, summarized_at, created_at)
   on public.class_sessions to authenticated;
-grant select (slides_token, last_slides_sync) on public.profiles to authenticated;
+grant select (has_blackboard_login, slides_token, last_slides_sync) on public.profiles to authenticated;
 grant select, insert, update, delete on public.class_sessions to service_role;

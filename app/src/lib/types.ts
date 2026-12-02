@@ -12,6 +12,7 @@ export interface Profile {
   last_run_date: string | null;
   last_run_error: string | null;
   pending_questions: string[];
+  has_blackboard_login: boolean;
   slides_token: string;
   last_slides_sync: string | null;
 }
@@ -64,6 +65,6 @@ export interface ClassSession {
 }
 
 export const PROFILE_COLUMNS =
-  "user_id, time_zone, briefing_hour, courses, ai_provider, ai_model, ai_key_hint, has_blackboard_feed, calendar_token, last_mail_check, last_run_date, last_run_error, pending_questions, slides_token, last_slides_sync";
+  "user_id, time_zone, briefing_hour, courses, ai_provider, ai_model, ai_key_hint, has_blackboard_feed, calendar_token, last_mail_check, last_run_date, last_run_error, pending_questions, has_blackboard_login, slides_token, last_slides_sync";
 
 export const SESSION_COLUMNS = "id, course, file_name, source, session_date, slide_count, status, summary, error";

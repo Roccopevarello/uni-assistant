@@ -14,6 +14,7 @@ interface Body {
   courses?: string[];
   expo_push_token?: string | null;
   disconnect_mailbox?: { provider: string; email: string };
+  disconnect_blackboard?: boolean;
 }
 
 function validTimeZone(tz: string): boolean {
@@ -77,6 +78,10 @@ serve(async (req) => {
   }
   if (body.courses !== undefined) {
     update.courses = body.courses.map((c) => String(c).trim()).filter(Boolean).slice(0, 30);
+  }
+  if (body.disconnect_blackboard) {
+    update.blackboard_refresh_enc = null;
+    update.blackboard_user_id = null;
   }
   if (body.expo_push_token !== undefined) update.expo_push_token = body.expo_push_token || null;
 

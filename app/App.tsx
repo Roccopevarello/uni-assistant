@@ -34,8 +34,12 @@ function readReturnNotice(): string | null {
   const params = new URLSearchParams(window.location.search);
   const ok = params.get("mailbox_connected");
   const err = params.get("mailbox_error");
-  if (!ok && !err) return null;
+  const bbOk = params.get("blackboard_connected");
+  const bbErr = params.get("blackboard_error");
+  if (!ok && !err && !bbOk && !bbErr) return null;
   window.history.replaceState(null, "", window.location.pathname);
+  if (bbOk) return "Blackboard connected. New slides will be summarised every day.";
+  if (bbErr) return `Blackboard not connected: ${bbErr}`;
   return ok ? `Connected ${ok}.` : `Mailbox not connected: ${err}`;
 }
 

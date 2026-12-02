@@ -176,24 +176,72 @@ function BlackboardSection({ profile, reload }: { profile: Profile; reload: () =
   );
 }
 
-function SlidesSection({ profile }: { profile: Profile }) {
+function SlidesSection({ profile, reload }: { profile: Profile; reload: () => Promise<void> }) {
   const a = useAction();
+  const [showExtension, setShowExtension] = useState(false);
   const base = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
   const link = `${base}/functions/v1/slides?token=${profile.slides_token}`;
   const synced = profile.last_slides_sync ? new Date(profile.last_slides_sync).toLocaleString() : null;
+
+  async function signIn() {
+    const returnTo = Platform.OS === "web" ? `${window.location.origin}/` : Linking.createURL("blackboard");
+    const { url } = await callFunction<{ url: string }>("oauth-start", { provider: "blackboard", return_to: returnTo });
+    if (Platform.OS === "web") {
+      window.location.href = url;
+      return;
+    }
+    const res = await WebBrowser.openAuthSessionAsync(url, returnTo);
+    if (res.type === "success") {
+      const { queryParams } = Linking.parse(res.url);
+      if (queryParams?.blackboard_error) throw new Error(String(queryParams.blackboard_error));
+    }
+    await reload();
+  }
+
   return (
     <Card title="Class slides from Blackboard">
       <Body muted>
-        For the Summary tab. Blackboard only shows course files when you're signed in, so the Uni Assistant extension for
-        Chrome checks your courses once a day (and whenever you open Blackboard) and sends new .pptx slides here.
+        For the Summary tab. Sign in to Blackboard once and every morning the app finds the slides your professors posted
+        and summarises each class. Read-only: it never changes anything on Blackboard.
       </Body>
-      <Body muted>
-        1. Install the extension on your computer's Chrome.{"\n"}2. Copy your slides link below and paste it in the
-        extension.{"\n"}3. Stay signed in to Blackboard in Chrome. Keep this link private.
-      </Body>
-      <Body>{synced ? `Last check-in from the extension: ${synced}` : "The extension hasn't checked in yet."}</Body>
-      <Button label="Copy slides link" busy={a.busy} onPress={() => a.run(() => Clipboard.setStringAsync(link), "Link copied.")} />
+      {profile.has_blackboard_login ? (
+        <>
+          <Body>{synced ? `Connected. Last checked ${synced}.` : "Connected. The first check runs with your next briefing."}</Body>
+          <Button
+            label="Disconnect Blackboard"
+            kind="danger"
+            onPress={() =>
+              a.run(async () => {
+                await callFunction("save-settings", { disconnect_blackboard: true });
+                await reload();
+              }, "Disconnected.")
+            }
+          />
+        </>
+      ) : (
+        <Button label="Sign in to Blackboard" busy={a.busy} onPress={() => a.run(signIn, "Blackboard connected.")} />
+      )}
       <Result msg={a.msg} />
+      {!profile.has_blackboard_login ? (
+        <>
+          <Button
+            label={showExtension ? "Hide the Chrome extension option" : "Can't sign in? Use the Chrome extension"}
+            kind="secondary"
+            onPress={() => setShowExtension(!showExtension)}
+          />
+          {showExtension ? (
+            <>
+              <Body muted>
+                Until your university switches on Blackboard sign-in for this app, the Uni Assistant extension for Chrome
+                can send new slides instead. It checks once a day while Chrome is open and you're signed in to Blackboard.
+                Install it, then copy this link into it. Keep the link private.
+              </Body>
+              {synced ? <Body>Last check-in: {synced}</Body> : null}
+              <Button label="Copy slides link" kind="secondary" onPress={() => a.run(() => Clipboard.setStringAsync(link), "Link copied.")} />
+            </>
+          ) : null}
+        </>
+      ) : null}
     </Card>
   );
 }
@@ -292,7 +340,7 @@ export default function Settings({
       <AiSection profile={profile} reload={reload} />
       <MailSection mailboxes={mailboxes} reload={reload} />
       <BlackboardSection profile={profile} reload={reload} />
-      <SlidesSection profile={profile} />
+      <SlidesSection profile={profile} reload={reload} />
       <ScheduleSection profile={profile} reload={reload} />
       <CalendarSection profile={profile} />
       <NotificationsSection />
